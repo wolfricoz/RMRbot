@@ -1,3 +1,5 @@
+"""Index of the adverts posted in the server. An advert is sent to the website when it has consent, is approved and is
+not deleted."""
 from datetime import datetime, timezone
 
 from sqlalchemy import or_
@@ -9,8 +11,7 @@ from databases.transactions.UserTransactions import UserTransactions
 
 
 class AdvertisementTransactions(DatabaseTransactions):
-    """Index of the adverts posted in the server; an advert is sent to the website when it has consent, is approved
-    and is not deleted."""
+    """Index of the adverts posted in the server."""
 
     def add(self, message_id: int, thread_id: int, forum_id: int, user_id: int):
         # user_id is a foreign key to users.uid, so the user has to exist first.

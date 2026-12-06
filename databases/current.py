@@ -105,8 +105,8 @@ class Advertisements(Base):
 
 
 class AdvertisementHolds(Base):
-    """Why an advert isn't on the website yet. A table of its own because database.create() adds new tables, but no
-    columns to existing ones."""
+    """Why an advert isn't on the website yet."""
+    # A table of its own because database.create() adds new tables, but no columns to existing ones.
     __tablename__ = "advertisement_holds"
     advert_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("advertisements.id", ondelete="CASCADE"), primary_key=True, autoincrement=False)
     # What the author was told, so the same reason isn't sent twice.
@@ -116,8 +116,8 @@ class AdvertisementHolds(Base):
 
 
 class Interests(Base):
-    """The "I'm interested" messages sent to advert authors, for statistics. The text isn't kept: reports send it to
-    the advert moderators."""
+    """The "I'm interested" messages sent to advert authors, for statistics."""
+    # The text isn't kept: reports send it to the advert moderators.
     __tablename__ = "interests"
     id: Mapped[int] = mapped_column(primary_key=True)
     guild: Mapped[int] = mapped_column(BigInteger, ForeignKey("servers.guild", ondelete="CASCADE"), index=True)

@@ -1,3 +1,6 @@
+"""The report button under an interest message in the advert author's DMs. The guild, the sender and the logged interest
+(see InterestTransactions) are kept in the custom_id, so the button keeps working after a restart; the message itself
+is read back from the embed. Buttons sent before interests were logged have no interest id."""
 import discord
 
 from views.modals.InterestReportModal import InterestReportModal
@@ -5,9 +8,7 @@ from views.modals.InterestReportModal import InterestReportModal
 
 class InterestReport(discord.ui.DynamicItem[discord.ui.Button],
                      template=r"interest_report:(?P<guild>\d+):(?P<sender>\d+)(?::(?P<interest>\d+))?") :
-	"""Report button under an interest message in the advert author's DMs. The guild, the sender and the logged
-	interest (see InterestTransactions) are kept in the custom_id, so the button keeps working after a restart; the
-	message itself is read back from the embed. Buttons sent before interests were logged have no interest id."""
+	"""Report button under an interest message in the advert author's DMs."""
 
 	def __init__(self, guild_id: int, sender_id: int, interest_id: int | None = None) :
 		custom_id = f"interest_report:{guild_id}:{sender_id}" + (f":{interest_id}" if interest_id else "")

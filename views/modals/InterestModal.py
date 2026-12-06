@@ -7,7 +7,7 @@ from views.buttons.InterestReport import InterestReport
 
 
 class InterestModal(discord.ui.Modal, title="Let them know you're interested") :
-	"""DMs the author of an advert a short message from someone interested in it, with a button to report it."""
+	"""DMs an advert's author a short message from someone interested, with a button to report it."""
 
 	message = discord.ui.TextInput(
 		label="Your message",

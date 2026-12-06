@@ -6,9 +6,7 @@ from databases.exceptions.KeyNotFound import KeyNotFound
 
 
 class ConfigData(ABC):
-    """
-    The goal of this class is to save the config to reduce database calls for the config; especially the roles.
-    """
+    """Keeps the config in memory to save database calls, especially for the roles."""
     conf = {}
 
     def __init__(self):

@@ -1,3 +1,5 @@
+"""Asks an advert's author whether it may be cross-posted to the website. Persistent: the buttons keep working after a
+restart, and the advert is found again from the thread the message is in."""
 import discord
 
 from classes.Website.Advert import Advert
@@ -5,8 +7,7 @@ from databases.transactions.AdvertisementTransactions import AdvertisementTransa
 
 
 class WebsiteConsent(discord.ui.View) :
-	"""Asks an advert's author whether it may be cross-posted to the website. Persistent: the buttons keep
-	working after a restart, the advert is found again from the thread the message is in."""
+	"""Asks an advert's author whether it may be cross-posted to the website."""
 
 	def __init__(self) :
 		super().__init__(timeout=None)
