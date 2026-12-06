@@ -101,12 +101,12 @@ class PendingAdverts :
 	def pending(forum: discord.ForumChannel) -> list[discord.Thread] :
 		"""The forum's open adverts without the approved tag."""
 		return [thread for thread in forum.threads
-		        if ForumStatus.APPROVED.value not in [tag.name.lower() for tag in thread.applied_tags]]
+		        if not ForumStatus.APPROVED.tagged(thread)]
 
 	@staticmethod
 	def kind(thread: discord.Thread) -> str :
 		"""Bump when the advert is back in review after a bump, New otherwise (a fresh post awaiting its first review)."""
-		if ForumStatus.BUMP.value in [tag.name.lower() for tag in thread.applied_tags] :
+		if ForumStatus.BUMP.tagged(thread) :
 			return "Bump"
 		return "New"
 
@@ -205,7 +205,7 @@ class PendingAdverts :
 		"""approved or removed when the advert is no longer pending, None while it is (or the bot can't tell)."""
 		thread = guild.get_thread(thread_id)
 		if thread is not None :
-			approved = ForumStatus.APPROVED.value in [tag.name.lower() for tag in thread.applied_tags]
+			approved = ForumStatus.APPROVED.tagged(thread)
 			return "approved" if approved else None
 		# Archived threads aren't cached either, so only a deletion the bot saw counts as removed.
 		return "removed" if thread_id in PendingAdverts._removed else None

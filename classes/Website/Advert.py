@@ -223,7 +223,7 @@ class Advert:
 		"""Whether staff approved the advert's current version: approved in the database (see syncApproval) and its
 		thread still has the approved status tag (a bump puts it back in review). Adverts are only sent to the website
 		once approved; an approval publishes them."""
-		return advert.approved and ForumStatus.APPROVED.value in [tag.name.lower() for tag in thread.applied_tags]
+		return advert.approved and ForumStatus.APPROVED.tagged(thread)
 
 	@classmethod
 	async def approvedInDiscord(cls, thread: discord.Thread, message: discord.Message):

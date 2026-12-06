@@ -482,7 +482,7 @@ class Forum(commands.GroupCog, name="forum") :
 			if not isinstance(thread, discord.Thread) or thread.parent_id not in forums :
 				missing += 1
 				continue
-			if "bump" in [tag.name.lower() for tag in thread.applied_tags] :
+			if ForumStatus.BUMP.tagged(thread) :
 				pending += 1
 				continue
 			try :

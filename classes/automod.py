@@ -109,7 +109,7 @@ class AutoMod(ABC) :
 		thread: discord.Thread = interaction.channel
 		current_time = datetime.now(tz=utc)
 		user_count = 0
-		if "bump" in [x.name.lower() for x in thread.applied_tags] :
+		if ForumStatus.BUMP.tagged(thread) :
 			await interaction.followup.send("Your post has not been approved yet. Please wait for staff to review your post.",
 			                                ephemeral=True)
 			logging.info("Post not approved yet")
