@@ -17,7 +17,6 @@ from classes.Support.discord_tools import send_message
 from classes.TagController import TagController
 from classes.AdvertReview import AdvertReview
 from classes.PendingAdverts import PendingAdverts
-from databases.transactions.ApprovalTransactions import ApprovalTransactions
 from databases.transactions.ConfigData import ConfigData
 from classes.queue import queue
 from resources.enums.ForumStatus import ForumStatus
@@ -273,13 +272,6 @@ class AutoMod(ABC) :
 
 			return False
 		return True
-
-	# TODO: dead code - never called (approvals are added via ApprovalTransactions directly)
-	@staticmethod
-	@abstractmethod
-	def approval_log(user_id, guild_id, thread_id) :
-		"""This function is used to log the approval."""
-		ApprovalTransactions().add_approval(user_id, guild_id, thread_id)
 
 	@staticmethod
 	@abstractmethod

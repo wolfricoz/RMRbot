@@ -1,6 +1,6 @@
 ---
 layout: default
-title: Lobby Guide
+title: Config Guide
 nav_order: 3
 ---
 
@@ -15,16 +15,13 @@ for all of the commands below, the permissions guild_manage required to run them
 
 This command will run you through the setup process of setting up the channels and roles for the bot to function
 properly.
-To setup setup the welcoming messages, search options and ban options will need to be done through the config command
-independently.
+The bump reminder, search options and ban options are set up through the config command independently.
 
 ## `/config messages key:option action:(set/remove) `
 
 after entering the config messages command you will be prompted with a modal to input the message you wish to have
 displayed for the option you have chosen. The options are as follows:
 
-* welcomemessage
-* lobbymessage
 * reminder
 
 ## `/config searchcommands action:(add/remove) name:(name)`
@@ -39,10 +36,6 @@ to warning1.
 after entering the config bancommands command you will be prompted with a modal to input the message you wish to have
 displayed by your ban.
 The name is the name of the ban, for example: `?config banmessages action:add name:ban1` will set the ban to ban1.
-
-## `/config welcometoggle action:(enabled/disabled)`
-
-This command will enable or disable the welcome message.
 
 ## `/config channels key:option action:(set/remove) value:(channel)`
 

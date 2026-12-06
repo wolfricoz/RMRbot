@@ -9,7 +9,7 @@ from discord.ext import commands
 from classes import permissions
 from classes.PendingAdverts import PendingAdverts
 from classes.Support.LogTo import automod_log
-from classes.Support.discord_tools import delete_message, fetch_message_or_none, send_message
+from classes.Support.discord_tools import fetch_message_or_none, send_message
 from classes.TagController import TagController
 from classes.queue import queue
 from resources.enums.ForumStatus import ForumStatus
@@ -78,15 +78,6 @@ class ForumTasks :
 		if member.id not in self.members :
 			return None
 		return member
-
-	# TODO: dead code - never called
-	async def check_post(self, thread) :
-		"""Check if the main message still exists, if not it deletes the post"""
-		message = await fetch_message_or_none(thread, thread.id)
-		if message is None :
-			logging.info(
-				f"Deleting thread {thread.name} from {self.forum.name} in {thread.guild.name} as the starter message is missing or because the author has left..")
-			queue().add(delete_message(thread))
 
 	async def check_abandoned_status(self, thread) :
 		abandoned_count = 0

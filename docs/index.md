@@ -19,5 +19,5 @@ github in september 2022.
 
 The bot is meant to be the backbone of the server and thus handles a lot of the day-to-day. It runs next to
 YAGPDB to ensure full coverage of all the tools my staff would need. RMRbot provides auto moderation
-for our advert channels and lobby; while also having a whole suite of commands for other sections in the server
+for our advert channels; while also having a whole suite of commands for other sections in the server
 

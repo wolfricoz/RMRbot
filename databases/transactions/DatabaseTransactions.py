@@ -61,8 +61,6 @@ class DatabaseTransactions(metaclass=Singleton):
                     return session.scalars(Select(db.Servers)).all()
                 case "timers":
                     return session.scalars(Select(db.Timers).order_by(db.Timers.uid)).all()
-                case "idverification":
-                    return session.scalars(Select(db.IdVerification)).all()
 
     def get_all_timers(self, table_name):
         """This function will return the table requested."""

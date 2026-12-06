@@ -1,8 +1,6 @@
 """This cogs handles all the tasks."""
 import asyncio
-import json
 import logging
-import os
 import re
 from datetime import datetime, timedelta, timezone
 
@@ -18,26 +16,17 @@ from classes import permissions
 from databases.transactions.ConfigData import ConfigData
 from databases.transactions.DatabaseTransactions import DatabaseTransactions
 from databases.transactions.TimersTransactions import TimersTransactions
-from databases.transactions.UserTransactions import UserTransactions
 from classes.forumtasks import ForumTasks
 from classes.ForumPurge import check_purge_dates
 from classes.queue import queue
-
-OLDLOBBY = int(os.getenv("OLDLOBBY"))
 
 
 class Tasks(commands.GroupCog) :
 	def __init__(self, bot: commands.Bot) :
 		"""loads tasks"""
 		self.bot = bot
-		# TODO: dead code - self.index is never read
-		self.index = 0
-		# TODO: dead code - self.forums is never read
-		self.forums = None  # Potential cache of forums
 		self.config_reload.start()
-		self.lobby_history.start()
 		self.search_ban_check.start()
-		# self.check_users_expiration.start()
 		self.check_invites_task.start()
 		self.forum_manager.start()
 		self.purge_schedule.start()
@@ -45,9 +34,7 @@ class Tasks(commands.GroupCog) :
 	def cog_unload(self) :
 		"""unloads tasks"""
 		self.config_reload.cancel()
-		self.lobby_history.cancel()
 		self.search_ban_check.cancel()
-# 		self.check_users_expiration.cancel()
 		self.check_invites_task.cancel()
 		self.forum_manager.cancel()
 		self.purge_schedule.cancel()
@@ -59,34 +46,6 @@ class Tasks(commands.GroupCog) :
 			ConfigData().load_guild(guild.id)
 		print("config reload")
 		ConfigData().output_to_json()
-
-	@tasks.loop(hours=24)
-	async def lobby_history(self) :
-		"""Updates banlist when user is unbanned"""
-		if self.lobby_history.current_loop == 0 :
-			return
-		count = 0
-		historydict = {}
-		channel = self.bot.get_channel(OLDLOBBY)
-		if channel is None :
-			return
-		logging.debug('creating cache...')
-		time = datetime.now()
-		async for h in channel.history(limit=None, oldest_first=True, before=time) :
-			historydict[h.id] = {}
-			historydict[h.id]["author"] = h.author.id
-			historydict[h.id]["created"] = h.created_at.strftime('%m/%d/%Y')
-			historydict[h.id]["content"] = h.content
-			count += 1
-		else :
-			print(f'Cached {count} message(s).')
-		if os.path.exists('config') is False :
-			os.mkdir('config')
-		with open('config/history.json', 'w') as f :
-			# noinspection PyTypeChecker
-			json.dump(historydict, f, indent=4)
-		print("[auto refresh]List updated")
-		logging.debug("[auto refresh]List updated")
 
 	def remove_entry(self, data: Timers) :
 		TimersTransactions().remove_timer(data)
@@ -148,43 +107,6 @@ class Tasks(commands.GroupCog) :
 
 		logging.info("Finished checking all roles on users for searchbans")
 
-	# TODO: dead code - only called by the commented-out check_users_expiration below
-	async def user_expiration_update(self, userids) :
-		"""updates entry time, if entry is expired this also removes it."""
-		logging.debug(f"Checking all entries for expiration at {datetime.now()}")
-		updated_users = []
-		for guild in self.bot.guilds :
-			for member in guild.members :
-				if member.id not in userids :
-					logging.debug(f"User {member.id} not found in database, adding.")
-					UserTransactions().add_user_empty(member.id)
-					continue
-				updated_users.append(str(member.id))
-				UserTransactions().update_entry_date(member.id)
-		logging.debug(f"Updating entry time for {len(updated_users)} users")
-		del updated_users
-
-	# TODO: dead code - only called by the commented-out check_users_expiration below
-	async def user_expiration_remove(self, userdata, removaldate) :
-		"""removes expired entries."""
-		for entry in userdata :
-			if entry.entry < removaldate :
-				UserTransactions().user_delete(entry.uid)
-				logging.debug(f"Database record: {entry.uid} expired")
-
-	# TODO: dead code - commented-out check_users_expiration task
-	# @tasks.loop(hours=48)
-	# async def check_users_expiration(self) :
-	# 	"""updates entry time, if entry is expired this also removes it."""
-	# 	if self.check_users_expiration.current_loop == 0 :
-	# 		return
-	# 	print("checking user entries")
-	# 	userdata = UserTransactions().get_all_users()
-	# 	userids = [x.uid for x in userdata]
-	# 	removaldate = datetime.now() - timedelta(days=730)
-	# 	await self.user_expiration_update(userids)
-	# 	await self.user_expiration_remove(userdata, removaldate)
-	# 	print("Finished checking all entries")
 
 	@tasks.loop(hours=24)
 	async def forum_manager(self) -> None :
@@ -288,16 +210,6 @@ class Tasks(commands.GroupCog) :
 		"""stops event from starting before the bot has fully loaded"""
 		await self.bot.wait_until_ready()
 
-	# @check_users_expiration.before_loop
-	# async def before_expire(self) :
-	# 	"""stops event from starting before the bot has fully loaded"""
-	# 	await self.bot.wait_until_ready()
-
-	@lobby_history.before_loop
-	async def before_lobbyhistory(self) :
-		"""stops event from starting before the bot has fully loaded"""
-		await self.bot.wait_until_ready()
-
 	@config_reload.before_loop  # it's called before the actual task runs
 	async def before_checkactiv(self) :
 		"""stops event from starting before the bot has fully loaded"""
@@ -307,14 +219,6 @@ class Tasks(commands.GroupCog) :
 	async def before_checkinvites(self) :
 		"""stops event from starting before the bot has fully loaded"""
 		await self.bot.wait_until_ready()
-
-	# @delete_abandoned_posts.before_loop
-	# async def before_abandoned_posts(self) :
-	# 	await self.bot.wait_until_ready()
-	#
-	# @check_status_tag.before_loop
-	# async def before_status_check(self) :
-	# 	await self.bot.wait_until_ready()
 
 
 async def setup(bot) :

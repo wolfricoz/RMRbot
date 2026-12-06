@@ -87,28 +87,6 @@ class Utility(commands.Cog) :
 				await message.channel.send(f"{value}°C is {fahrenheit:.2f}°F", reference=message, view=CleanupButtons())
 
 
-1
-
-# @app_commands.command(name="archive_all")
-# async def forumarchive(self, interaction: discord.Interaction) :
-# 	await send_response(interaction, "starting the forum manager! The forum will be cleaned.")
-# 	archived_thread: discord.Thread
-# 	channel: discord.ForumChannel
-# 	regex = re.compile(f"search", flags=re.IGNORECASE)
-# 	channels = [
-# 		channel
-# 		for guild in self.bot.guilds
-# 		for channel in guild.channels
-# 		if channel.type == discord.ChannelType.forum and regex.search(channel.name)
-# 	]
-# 	for forum in channels :
-# 		for thread in forum.threads :
-# 			print(f"archiving {thread.name}")
-# 			await thread.edit(archived=True)
-# 			print(thread.archived)
-# 			print(thread.archive_timestamp)
-
-
 async def setup(bot) :
 	"""Sets up the cog"""
 	await bot.add_cog(Utility(bot))

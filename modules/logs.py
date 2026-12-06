@@ -64,8 +64,6 @@ logger = logging.getLogger('discord')
 logger.setLevel(logging.INFO)
 
 
-
-
 class Logging(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
@@ -85,11 +83,6 @@ class Logging(commands.Cog):
             await ctx.send("The bot is currently being rate limited by discord. Please try again later.")
         elif isinstance(error, HTTPException):
             await ctx.send("Failed to send message (potentially rate limited?). Please try again later.")
-        # elif isinstance(error, commands.CommandInvokeError):
-        #     await ctx.send("Command failed: See log.")
-        #     await ctx.send(error)
-        #     logging.warning(error)
-        #     raise error
         else:
             logger.warning(f"\n{ctx.guild.name} {ctx.guild.id} {ctx.command.name}: {error}")
             channel = self.bot.get_channel(self.bot.DEV)

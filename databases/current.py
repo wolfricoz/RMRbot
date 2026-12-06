@@ -25,9 +25,6 @@ engine = create_engine(f"{DB}/rmrbotnew", poolclass=NullPool, echo=False, connec
 if not database_exists(engine.url):
     create_database(engine.url)
 
-# TODO: dead code - conn is never used, and it opens a DB connection at import that is never closed
-conn = engine.connect()
-
 
 class Base(DeclarativeBase):
     pass
@@ -38,10 +35,7 @@ class Users(Base):
     __tablename__ = "users"
     uid: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
     entry: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-    date_of_birth: Mapped[Optional[str]] = mapped_column(String(4096))
-    server: Mapped[Optional[str]] = mapped_column(String(4096))
     warnings: Mapped[List["Warnings"]] = relationship(cascade="save-update, merge, delete, delete-orphan")
-    id: Mapped["IdVerification"] = relationship(back_populates="user", cascade="save-update, merge, delete, delete-orphan")
 
 
 # noinspection PyTypeChecker, PydanticTypeChecker
@@ -73,17 +67,6 @@ class Config(Base):
 
 
 # noinspection PyTypeChecker, PydanticTypeChecker
-
-class IdVerification(Base):
-    __tablename__ = "verification"
-    uid: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.uid", ondelete="CASCADE"), primary_key=True,
-                                     autoincrement=False)
-    reason: Mapped[Optional[str]] = mapped_column(String(1024))
-    idcheck: Mapped[bool] = mapped_column(Boolean, default=False)
-    idverified: Mapped[bool] = mapped_column(Boolean, default=False)
-    verifieddob: Mapped[Optional[datetime]]
-    user: Mapped["Users"] = relationship(back_populates="id")
-
 
 class Timers(Base):
     __tablename__ = "timers"

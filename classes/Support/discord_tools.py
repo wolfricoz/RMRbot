@@ -82,43 +82,6 @@ async def send_response(interaction: discord.Interaction, response, ephemeral=Fa
         return await interaction.channel.send(response, view=view, embed=embed)
 
 
-# TODO: dead code - never called
-async def get_all_threads(guild: discord.Guild):
-    """Get all threads in a guild"""
-    all_threads = []
-    for thread in guild.threads:
-        all_threads.append(thread)
-    for channel in guild.text_channels:
-        try:
-            async for athread in channel.archived_threads():
-                all_threads.append(athread)
-        except discord.errors.Forbidden:
-            logging.error(f"Missing permission to view archived threads in {channel.mention}({channel.name}) in {channel.guild.name}")
-    return all_threads
-
-
-# TODO: dead code - never called
-async def ban_member(bans_class, interaction, user, reason, days=1):
-    try:
-        await bans_class.add_ban(user.id, interaction.guild.id, reason, interaction.user.name)
-        await interaction.guild.ban(user, reason=reason, delete_message_days=days)
-    except discord.Forbidden:
-        error = f"Missing permission to ban user {user.name}({user.id}). Check permissions: ban_members or if the bot is higher in the hierarchy than the user."
-        logging.error(error)
-        await interaction.channel.send(error)
-        raise NoMessagePermissionException(missing_permissions=['ban_members'])
-
-
-# TODO: dead code - never called
-async def await_message(interaction, message) -> discord.Message | bool:
-    msg: discord.Message = await send_message(interaction.channel,
-                                              message)
-    m = await interaction.client.wait_for('message', check=lambda m: m.author == interaction.user, timeout=600)
-    await msg.delete()
-    if m.content.lower() == "cancel":
-        return False
-    return m
-
 async def fetch_message_or_none(channel: discord.TextChannel | discord.DMChannel | discord.Thread, id: int) -> discord.Message | None:
     try :
         return await channel.fetch_message(id)

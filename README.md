@@ -8,6 +8,6 @@ RMRbot can run inside a FastAPI app, like Banwatch and Ageverifier. On Windows, 
 uvicorn main:app --host 0.0.0.0 --port 8083
 ```
 
-Routes live in the `api/` package and are registered through `api.__all__`. Protected routes use `api.auth.auth.Auth`, which checks the `X-Auth-Token` header against `API_KEY` in `.env` and the IP whitelist in `project/whitelist.py`.
+Routes live in the `api/` package and are registered through `api.__all__`. None of them require authentication.
 
 - `POST /ping`: database status and queue sizes.

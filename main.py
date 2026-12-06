@@ -29,8 +29,6 @@ db.database.create()
 load_dotenv('.env')
 DISCORD_TOKEN = os.getenv("DISCORD_TOKEN")
 PREFIX = os.getenv("PREFIX")
-# TODO: dead code - DBTOKEN is never used
-DBTOKEN = os.getenv("DB")
 version = os.getenv('VERSION')
 intents = discord.Intents.default()
 intents.message_content = True
@@ -38,8 +36,6 @@ intents.members = True
 activity = discord.Activity(type=discord.ActivityType.watching, name="over RMR")
 bot = commands.Bot(command_prefix=PREFIX, case_insensitive=True, intents=intents, activity=activity)
 bot.DEV = int(os.getenv("DEV"))
-# TODO: dead code - bot.KEY is never read (classes/encryption.py reads KEY from the env itself)
-bot.KEY = os.getenv("KEY")
 
 
 # Runs the bot inside the API when started with uvicorn (API=TRUE in .env).
@@ -96,20 +92,15 @@ async def stop(ctx):
     exit()
 
 
-bot.invites = {}
-
-
 @bot.event
 async def on_ready():
     devroom: discord.TextChannel = bot.get_channel(bot.DEV)
     # CREATES A COUNTER TO KEEP TRACK OF HOW MANY GUILDS / SERVERS THE BOT IS CONNECTED TO.
     guilds = []
     for guild in bot.guilds:
-        bot.invites[guild.id] = await guild.invites()
         ConfigTransactions().server_add(guild.id)
         ConfigData().load_guild(guild.id)
         guilds.append(guild.name)
-        bot.invites[guild.id] = await guild.invites()
     formguilds = "\n".join(guilds)
     await bot.tree.sync()
     await devroom.send(f"{formguilds} \nRMRbot is in {len(guilds)} guilds. RMRbot {version}")
@@ -135,8 +126,6 @@ async def on_member_join(member):
 # cogloader
 @bot.event
 async def setup_hook():
-    # TODO: dead code - bot.lobbyages is never read
-    bot.lobbyages = bot.get_channel(454425835064262657)
     for filename in os.listdir("modules"):
 
         if filename.endswith('.py'):

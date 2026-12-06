@@ -19,27 +19,10 @@ class config(commands.GroupCog, name="config"):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
 
-    # Depracated
-    # def check(self, key: str, value: str):
-    #     intkeys = ["dev", "mod", "admin", 'general', 'helpchannel', ]
-    #     # strkeys = ["welcome"]
-    #     reason = ""
-    #     if value is None:
-    #         reason = "Please fill in the 'value' field."
-    #         return False, reason
-    #     if value.isdigit() is False and key.lower() in intkeys:
-    #         reason = "This key only accepts integers (digits)"
-    #         return False, reason
-    #     # elif key.lower() in strkeys:
-    #     #     reason = "This key only accepts strings (Text)"
-    #     #     return False, reason
-    #     return True, reason
-
-    messagechoices = ['welcomemessage', "lobbywelcome", "reminder"]
-    channelchoices = ["dev", 'helpchannel', 'inviteinfo', 'general', "lobby", "lobbylog", "lobbymod",
-                      "idlog", "advertmod", "advertlog", "removallog", "nsfwlog", "warnlog", "blog", "automodlog", "watchlist", "checkinvites", "rpprofiles", "pendingapproval", "pendingboard", "purgeannouncement"]
-    rolechoices = {"moderator": "mod", "administrator": "admin", 'add to user': 'add', 'remove from user': "rem", "18+ role": "18", "21+ role": "21", "25+ role": "25", "return to lobby": "return", "NSFW role": "NSFW",
-                   "Partner role": "partner", "Searchban role": "posttimeout"}
+    messagechoices = ["reminder"]
+    channelchoices = ["dev", 'helpchannel', "lobby", "advertmod", "advertlog", "removallog", "warnlog", "blog", "automodlog",
+                      "watchlist", "checkinvites", "rpprofiles", "pendingapproval", "pendingboard", "purgeannouncement"]
+    rolechoices = {"moderator": "mod", "administrator": "admin", "Partner role": "partner", "Searchban role": "posttimeout"}
 
     @staticmethod
     async def _remove_unique(interaction: discord.Interaction, key: str, label: str = None):
@@ -98,7 +81,7 @@ class config(commands.GroupCog, name="config"):
     @app_commands.choices(action=[Choice(name=x, value=x) for x in ['set', 'Remove']])
     @app_commands.checks.has_permissions(manage_guild=True)
     async def messages(self, interaction: discord.Interaction, key: Choice[str], action: Choice[str]):
-        """Sets the messages such as welcome, lobby welcome and reminder messages."""
+        """Sets the messages, such as the bump reminder."""
         match action.value.lower():
             case 'set':
                 await interaction.response.send_modal(ConfigInputUnique(key=key.value))
@@ -107,14 +90,6 @@ class config(commands.GroupCog, name="config"):
                 await self._remove_unique(interaction, key.value)
             case _:
                 raise NotImplementedError
-
-    @app_commands.command()
-    @app_commands.choices(action=[Choice(name=x, value=x) for x in ["enabled", "disabled"]])
-    @app_commands.checks.has_permissions(manage_guild=True)
-    async def welcometoggle(self, interaction: discord.Interaction, action: Choice[str]):
-        """Enables/Disables the welcome message for the general channel."""
-        ConfigTransactions().toggle_welcome(interaction.guild.id, "WELCOME", action.value.upper())
-        await interaction.response.send_message(f"Welcome has been set to {action.value}", ephemeral=True)
 
     @app_commands.command()
     @app_commands.choices(key=[Choice(name=x, value=x) for x in channelchoices])
@@ -232,9 +207,6 @@ class config(commands.GroupCog, name="config"):
     @app_commands.checks.has_permissions(manage_guild=True)
     async def view(self, interaction: discord.Interaction):
         """Prints all the config options"""
-        # configoptions = ['welcomemessage', "lobbywelcome", "reminder", "dev", 'helpchannel', 'inviteinfo', 'general', "lobby", "lobbylog", "lobbymod",
-        #                  "idlog", "advertmod", "advertlog", "removallog", "nsfwlog", "warnlog", "FORUM", "mod", "admin", "add", "rem", "18", "21", "25", "return", "nsfw", "partner", "posttimeout", "SEARCH"]
-
         roles = [x for x in self.rolechoices.values()]
         other = ["FORUM", "SEARCH"]
         optionsall = self.messagechoices + self.channelchoices + roles + other

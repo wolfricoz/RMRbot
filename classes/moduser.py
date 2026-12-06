@@ -19,9 +19,6 @@ class ModUser(ABC):
             await interaction.followup.send(f"Error: user ID belongs to {member.mention}.")
             return
         await ModUser.ban_user_from_guilds(interaction, member, bot, reason, appeal)
-        # if idlist.name.upper() == "YES":
-        #     VerificationTransactions().set_idcheck_to_true(member.id, f"BAN: {reason}")
-        #     await interaction.channel.send(f"{member}({member.id}) added to ID list")
 
     @staticmethod
     @abstractmethod
