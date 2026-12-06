@@ -14,23 +14,26 @@ class InputModal(discord.ui.Modal, title='Input Modal'):
     reason = discord.ui.TextInput(label='What is the reason?', style=discord.TextStyle.long, placeholder='Type your reason here...', max_length=512)
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
-        try:
-            await self.send_message(interaction, self.confirmation)
-        except discord.errors.HTTPException:
-            pass
+        await reply(interaction, self.confirmation)
 
     async def on_error(self, interaction: discord.Interaction, error: Exception) -> None:
-        print(error)
-        await self.send_message(interaction, f"An error occurred: {error}")
+        await reply_error(interaction, error)
 
-    async def send_message(self, interaction: discord.Interaction, message: str) -> None:
-        """sends the message to the channel."""
-        try:
-            await interaction.response.send_message(message, ephemeral=True)
-        except discord.errors.HTTPException:
-            pass
-        except Exception as e:
-            logging.error(e)
+
+async def reply(interaction: discord.Interaction, message: str) -> None:
+    """Answers the modal with an ephemeral message; a failed answer is logged, not raised."""
+    try:
+        await interaction.response.send_message(message, ephemeral=True)
+    except discord.errors.HTTPException:
+        pass
+    except Exception as e:
+        logging.error(e)
+
+
+async def reply_error(interaction: discord.Interaction, error: Exception) -> None:
+    """The modals' on_error: shows the error to the user."""
+    print(error)
+    await reply(interaction, f"An error occurred: {error}")
 
 
 async def send_modal(interaction: discord.Interaction, confirmation):

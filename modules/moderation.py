@@ -15,6 +15,23 @@ from views.modals import inputmodal
 from views.paginations.paginate import paginate
 
 
+# The /ban and /mass_ban appeal option.
+APPEAL_CHOICES = [
+    Choice(name="Yes", value="To appeal this ban, you can send an email to roleplaymeetsappeals@gmail.com"),
+    Choice(name="No", value="This ban is permanent and can not be appealed."),
+]
+
+
+async def ban_reason(interaction: discord.Interaction, bantype: str) -> str:
+    """The reason for a /ban or /mass_ban: asked in a modal for custom, else the ban message set with
+    /config banmessages. Answers the interaction either way."""
+    if bantype.upper() == "CUSTOM":
+        return str(await inputmodal.send_modal(interaction, "Banreason accepted"))
+    await interaction.response.defer(ephemeral=True)
+    bans: dict = ConfigData().get_key(interaction.guild.id, "BAN")
+    return bans.get(bantype.upper(), "Banned by an admin for breaking the server rules.")
+
+
 class moderation(commands.Cog, name="Moderation"):
 
     def __init__(self, bot: commands.Bot) -> None:
@@ -31,24 +48,14 @@ class moderation(commands.Cog, name="Moderation"):
         return data
 
     @app_commands.command(name="ban")
-    @app_commands.choices(
-            appeal=[
-                Choice(name="Yes", value="To appeal this ban, you can send an email to roleplaymeetsappeals@gmail.com"),
-                Choice(name="No", value="This ban is permanent and can not be appealed.")
-            ],
-    )
+    @app_commands.choices(appeal=APPEAL_CHOICES)
     @app_commands.autocomplete(bantype=ban_autocompletion)
     @permissions.check_app_roles_admin()
     async def banc(self, interaction: discord.Interaction, bantype: str, member: discord.User = None,
                    memberid: str = None, *,
                    appeal: Choice[str], ) -> None:
         """Bans user from ALL Roleplay Meets servers. Use memberid if user is not in server."""
-        bans: dict = ConfigData().get_key(interaction.guild.id, "BAN")
-        reason = bans.get(bantype.upper(), "Banned by an admin for breaking the server rules.")
-        if bantype.upper() == "CUSTOM":
-            reason = str(await inputmodal.send_modal(interaction, "Banreason accepted"))
-        else:
-            await interaction.response.defer(ephemeral=True)
+        reason = await ban_reason(interaction, bantype)
 
         bot = self.bot
         if memberid is None and member is None:
@@ -63,24 +70,14 @@ class moderation(commands.Cog, name="Moderation"):
             await ModUser.ban_user(interaction, member, bot, reason, appeal)
 
     @app_commands.command(name="mass_ban", description="ADMIN: mass bans the users. Please separate the userids with a comma. Two second delay per ban.")
-    @app_commands.choices(
-            appeal=[
-                Choice(name="Yes", value="To appeal this ban, you can send an email to roleplaymeetsappeals@gmail.com"),
-                Choice(name="No", value="This ban is permanent and can not be appealed.")
-            ],
-    )
+    @app_commands.choices(appeal=APPEAL_CHOICES)
     @app_commands.autocomplete(bantype=ban_autocompletion)
     @permissions.check_app_roles_admin()
     async def mass_ban(self, interaction: discord.Interaction, bantype: str,
                        memberids: str = None, *,
                        appeal: Choice[str]) -> None:
         """Bans user from ALL Roleplay Meets servers. Use memberid if user is not in server."""
-        bans: dict = ConfigData().get_key(interaction.guild.id, "BAN")
-        reason = bans.get(bantype.upper(), "Banned by an admin for breaking the server rules.")
-        if bantype.upper() == "CUSTOM":
-            reason = str(await inputmodal.send_modal(interaction, "Banreason accepted"))
-        else:
-            await interaction.response.defer(ephemeral=True)
+        reason = await ban_reason(interaction, bantype)
         bot = self.bot
         memberids = [x for x in memberids.split(' ') if x and await bot.fetch_user(int(x)) is not None]
 

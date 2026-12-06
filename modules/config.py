@@ -41,6 +41,31 @@ class config(commands.GroupCog, name="config"):
     rolechoices = {"moderator": "mod", "administrator": "admin", 'add to user': 'add', 'remove from user': "rem", "18+ role": "18", "21+ role": "21", "25+ role": "25", "return to lobby": "return", "NSFW role": "NSFW",
                    "Partner role": "partner", "Searchban role": "posttimeout"}
 
+    @staticmethod
+    async def _remove_unique(interaction: discord.Interaction, key: str, label: str = None):
+        """Removes a single-value setting and tells the user; label is the name shown, the key by default. The
+        interaction must already be deferred."""
+        label = label or key
+        if ConfigTransactions().config_unique_remove(guildid=interaction.guild.id, key=key) is False:
+            await interaction.followup.send(f"{label} could not be found in database")
+            return
+        await interaction.followup.send(f"{label} has been removed from the database")
+
+    async def _named_message(self, interaction: discord.Interaction, action: Choice[str], key: str):
+        """Adds (through a modal) or removes a named message such as a /ban reason (BAN-<name>) or a /forum warn
+        option (SEARCH-<name>). Names are up to 10 characters."""
+        if len(key.split("-", 1)[1]) > 10:
+            await interaction.response.send_message("Please keep the name under 10 characters", ephemeral=True)
+            return
+        match action.value.lower():
+            case 'add':
+                await interaction.response.send_modal(ConfigInputUnique(key=key))
+            case 'remove':
+                await interaction.response.defer(ephemeral=True)
+                await self._remove_unique(interaction, key.upper(), key)
+            case _:
+                raise NotImplementedError
+
     @app_commands.command(name='setup')
     @app_commands.checks.has_permissions(manage_guild=True)
     async def configsetup(self, interaction: discord.Interaction):
@@ -79,11 +104,7 @@ class config(commands.GroupCog, name="config"):
                 await interaction.response.send_modal(ConfigInputUnique(key=key.value))
             case 'remove':
                 await interaction.response.defer(ephemeral=True)
-                result = ConfigTransactions().config_unique_remove(guildid=interaction.guild.id, key=key.value)
-                if result is False:
-                    await interaction.followup.send(f"{key.value} was not in database")
-                    return
-                await interaction.followup.send(f"{key.value} has been removed from the database")
+                await self._remove_unique(interaction, key.value)
             case _:
                 raise NotImplementedError
 
@@ -92,11 +113,7 @@ class config(commands.GroupCog, name="config"):
     @app_commands.checks.has_permissions(manage_guild=True)
     async def welcometoggle(self, interaction: discord.Interaction, action: Choice[str]):
         """Enables/Disables the welcome message for the general channel."""
-        match action.value.upper():
-            case "ENABLED":
-                ConfigTransactions().toggle_welcome(interaction.guild.id, "WELCOME", action.value.upper())
-            case "DISABLED":
-                ConfigTransactions().toggle_welcome(interaction.guild.id, "WELCOME", action.value.upper())
+        ConfigTransactions().toggle_welcome(interaction.guild.id, "WELCOME", action.value.upper())
         await interaction.response.send_message(f"Welcome has been set to {action.value}", ephemeral=True)
 
     @app_commands.command()
@@ -115,11 +132,7 @@ class config(commands.GroupCog, name="config"):
                                                      overwrite=True)
                 await interaction.followup.send(f"{key.value} has been added to the database with value:\n{value}")
             case 'remove':
-                result = ConfigTransactions().config_unique_remove(guildid=interaction.guild.id, key=key.value)
-                if result is False:
-                    await interaction.followup.send(f"{key.value} was not in database")
-                    return
-                await interaction.followup.send(f"{key.value} has been removed from the database")
+                await self._remove_unique(interaction, key.value)
             case _:
                 raise NotImplementedError
 
@@ -175,48 +188,14 @@ class config(commands.GroupCog, name="config"):
     @app_commands.checks.has_permissions(manage_guild=True)
     async def searchcommands(self, interaction: discord.Interaction, action: Choice[str], name: str):
         """Adds search command to the /forum warn command"""
-
-        if len(name) > 10:
-            await interaction.response.send_message("Please keep the name under 10 characters", ephemeral=True)
-            return
-        key = f"SEARCH-{name}"
-        match action.value.lower():
-            case 'add':
-
-                await interaction.response.send_modal(ConfigInputUnique(key=key))
-
-            case 'remove':
-                await interaction.response.defer(ephemeral=True)
-                result = ConfigTransactions().config_unique_remove(guildid=interaction.guild.id, key=key.upper())
-                if result is False:
-                    await interaction.followup.send(f"{key} could not be found in database")
-                    return
-                await interaction.followup.send(f"{key} has been removed from the database")
-            case _:
-                raise NotImplementedError
+        await self._named_message(interaction, action, f"SEARCH-{name}")
 
     @app_commands.command()
     @app_commands.choices(action=[Choice(name=x, value=x) for x in ["add", "remove"]])
     @app_commands.checks.has_permissions(manage_guild=True)
     async def banmessages(self, interaction: discord.Interaction, action: Choice[str], name: str):
         """Adds an option to the /ban command."""
-
-        if len(name) > 10:
-            await interaction.response.send_message("Please keep the name under 10 characters", ephemeral=True)
-            return
-        key = f"BAN-{name}"
-        match action.value.lower():
-            case 'add':
-                await interaction.response.send_modal(ConfigInputUnique(key=key))
-            case 'remove':
-                await interaction.response.defer(ephemeral=True)
-                result = ConfigTransactions().config_unique_remove(guildid=interaction.guild.id, key=key.upper())
-                if result is False:
-                    await interaction.followup.send(f"{key} could not be found in database")
-                    return
-                await interaction.followup.send(f"{key} has been removed from the database")
-            case _:
-                raise NotImplementedError
+        await self._named_message(interaction, action, f"BAN-{name}")
 
     @app_commands.command()
     @app_commands.choices(action=[Choice(name=x, value=x) for x in ["set", "reset", "view", "test"]])

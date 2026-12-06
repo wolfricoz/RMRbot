@@ -2,48 +2,32 @@ import discord
 # import for the decorator and callback...
 from discord import Interaction, ui
 # Only roles?
-from discord.ui import ChannelSelect, RoleSelect, UserSelect
+from discord.ui import ChannelSelect, RoleSelect
 
 
-# Members and roles in one?
+def _select_view(select_cls: type, placeholder: str) -> type[ui.View]:
+    """A view with one select of select_cls and a cancel button. After it stops, value holds the picked ids, or None
+    when cancelled."""
 
-# using...
-# this example uses the UserSelect
-class ConfigSelectChannels(ui.View):
-    # @ui.select(cls=type_we_want, **other_things)
-    @ui.select(cls=ChannelSelect, placeholder="Select a channel please!")
-    async def my_user_select(self, interaction: Interaction, select: UserSelect):
-        # handle the selected users here
-        # select.values is a list of User or Member objects here
-        # it will be a list of Role if you used RoleSelect
-        # it will be a list of both Role and Member/User if you used MentionableSelect
+    class ConfigSelect(ui.View):
+        value = None
 
-        self.value = [user.id for user in select.values]
-        await interaction.response.edit_message()
-        self.stop()
+        @ui.select(cls=select_cls, placeholder=placeholder)
+        async def picked(self, interaction: Interaction, select: ui.Select):
+            self.value = [item.id for item in select.values]
+            await interaction.response.edit_message()
+            self.stop()
 
-    @ui.button(label="Cancel", style=discord.ButtonStyle.danger)
-    async def cancel(self, button: discord.ui.Button, interaction: discord.Interaction):
-        self.value = None
-        self.stop()
+        @ui.button(label="Cancel", style=discord.ButtonStyle.danger)
+        async def cancel(self, interaction: Interaction, button: discord.ui.Button):
+            self.value = None
+            self.stop()
 
-class ConfigSelectRoles(ui.View):
-    # @ui.select(cls=type_we_want, **other_things)
-    @ui.select(cls=RoleSelect, placeholder="Select a channel please!")
-    async def my_user_select(self, interaction: Interaction, select: UserSelect):
-        # handle the selected users here
-        # select.values is a list of User or Member objects here
-        # it will be a list of Role if you used RoleSelect
-        # it will be a list of both Role and Member/User if you used MentionableSelect
+    return ConfigSelect
 
-        self.value = [user.id for user in select.values]
-        await interaction.response.edit_message()
-        self.stop()
 
-    @ui.button(label="Cancel", style=discord.ButtonStyle.danger)
-    async def cancel(self, button: discord.ui.Button, interaction: discord.Interaction):
-        self.value = None
-        self.stop()
+ConfigSelectChannels = _select_view(ChannelSelect, "Select a channel please!")
+ConfigSelectRoles = _select_view(RoleSelect, "Select a role please!")
 
 
 # class ConfigSelectRoles(discord.ui.RoleSelect):

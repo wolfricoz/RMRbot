@@ -4,6 +4,7 @@ import logging
 import discord
 
 from classes.Advert import Advert
+from views.modals.inputmodal import reply, reply_error
 from databases.transactions.ConfigData import ConfigData
 
 
@@ -35,22 +36,7 @@ class Custom(discord.ui.Modal, title='Custom Warning'):
         await Advert.logadvert(thread, loggingchannel)
         reminder = "**__The removed advert: (Please make the required changes before reposting.)__**"
         await Advert.send_advert_to_user(interaction, thread, reminder, self.reason.value)
-        try:
-            await self.send_message(interaction, f"{user.mention} has been warned for: {self.reason.value}")
-        except discord.errors.HTTPException:
-            pass
-
-
+        await reply(interaction, f"{user.mention} has been warned for: {self.reason.value}")
 
     async def on_error(self, interaction: discord.Interaction, error: Exception) -> None:
-        print(error)
-        await self.send_message(interaction, f"An error occurred: {error}")
-
-    async def send_message(self, interaction: discord.Interaction, message: str) -> None:
-        """sends the message to the channel."""
-        try:
-            await interaction.response.send_message(message, ephemeral=True)
-        except discord.errors.HTTPException:
-            pass
-        except Exception as e:
-            logging.error(e)
+        await reply_error(interaction, error)
