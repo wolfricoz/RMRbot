@@ -1,16 +1,17 @@
 """The list of adverts waiting for staff approval, per automod forum. Each advert is labelled New (a fresh post) or
-Bump (bumped with changes, back in review). Staff see the list in two places that the bot keeps up to date as adverts
-are approved, removed or posted:
+Bump (bumped with changes, back in review). Every place the list is shown uses the same message (PendingAdverts.message):
 
-* the pending board: one message per forum in the channel set as `pendingboard` (/config channels). Its message ids
-  are kept in the config (PENDINGBOARD-<forum id>), so the board carries on after a restart;
-* the DMs /forum pendingadverts sends. These are tracked in memory only: after a restart, older DMs stop updating.
+* the daily list in the `pendingapproval` channel (ForumTasks);
+* the DMs /forum pendingadverts sends;
+* the pending board: one message per forum in the channel set as `pendingboard` (/config channels), edited to the
+  current list. Its message ids are kept in the config (PENDINGBOARD-<forum id>), so it carries on after a restart.
 
-The same update also crosses out, in the `pendingapproval` channel, the lines about adverts that are no longer
-pending: approved (with the approver, when the bot saw who it was) or removed. Only the last LOG_HISTORY messages there
-are checked. The bot posting there also triggers an update, so a line that is out of date by the time it is posted
-(the daily list goes through the queue) is crossed out too. Approvers and removals are remembered in memory, so after a restart lines are crossed out without the
-approver, and removals from before the restart aren't crossed out.
+In the pendingapproval channel and the DMs, the lines about adverts that are no longer pending are crossed out:
+approved (with the approver, when the bot saw who it was) or removed. Only the last LOG_HISTORY messages in the channel
+are checked, and DMs only for DM_LIFETIME; the DMs are tracked in memory, so after a restart older DMs stop updating.
+The bot posting in the pendingapproval channel also triggers an update, so a line that is out of date by the time it is
+posted (the daily list goes through the queue) is crossed out too. Approvers and removals are remembered in memory, so
+after a restart lines are crossed out without the approver, and removals from before the restart aren't crossed out.
 
 Updates are batched per guild, so a burst of approvals edits each message once. Ported from mousebot."""
 import asyncio
@@ -27,10 +28,8 @@ from resources.enums.ForumStatus import ForumStatus
 
 # Seconds to wait after a change before editing, so changes close together become one edit.
 DEBOUNCE = 10
-# How long a /forum pendingadverts DM keeps updating.
+# How long a /forum pendingadverts DM keeps getting its lines crossed out.
 DM_LIFETIME = timedelta(hours=24)
-# Embed descriptions are limited to 4096 characters.
-DESCRIPTION_LIMIT = 4000
 # How many of the latest messages in the pendingapproval channel get their lines crossed out.
 LOG_HISTORY = 200
 # Messages are limited to 2000 characters; the bot sends at most 1800 per message, leaving room for the markers.
@@ -42,10 +41,10 @@ THREAD_REFERENCE = re.compile(r"discord\.com/channels/\d+/(\d+)|<#(\d+)>")
 
 
 class PendingAdverts :
-	"""Builds the pending adverts list and keeps the pending board and the pending list DMs current."""
+	"""Builds the pending adverts list and keeps every copy of it current."""
 
-	# guild id -> [(DM message, forum id, sent at)]
-	_dms: dict[int, list[tuple[discord.Message, int, datetime]]] = {}
+	# guild id -> {DM channel id: (DM channel, last sent at)}: the DMs /forum pendingadverts sent.
+	_dms: dict[int, dict[int, tuple[discord.abc.Messageable, datetime]]] = {}
 	# guild id -> the scheduled update. Changes while it waits or runs are picked up by it, never by a second one, so
 	# two updates can't both post a board message.
 	_timers: dict[int, asyncio.Task] = {}
@@ -117,43 +116,23 @@ class PendingAdverts :
 		return f"- **{PendingAdverts.kind(thread)}** {thread.jump_url} by <@{thread.owner_id}>"
 
 	@staticmethod
-	def render(forum: discord.ForumChannel) -> discord.Embed :
-		"""One forum's pending adverts as an embed; mentions in embeds don't ping."""
-		threads = PendingAdverts.pending(forum)
-		if not threads :
-			return discord.Embed(
-				title=f"{forum.name}: up to date",
-				description="All adverts are checked and approved! Good job everyone!",
-				color=discord.Color.green(),
-				timestamp=discord.utils.utcnow(),
-			)
-		lines = []
-		length = 0
-		for index, thread in enumerate(threads) :
-			line = PendingAdverts.line(thread)
-			# Leaves room for the "...and N more" line.
-			if length + len(line) + 1 > DESCRIPTION_LIMIT - 30 :
-				lines.append(f"...and {len(threads) - index} more")
-				break
-			lines.append(line)
-			length += len(line) + 1
-		bumps = sum(1 for thread in threads if PendingAdverts.kind(thread) == "Bump")
-		return discord.Embed(
-			title=f"{forum.name}: {len(threads)} pending advert{'s' if len(threads) != 1 else ''} "
-			      f"({len(threads) - bumps} new, {bumps} bump{'s' if bumps != 1 else ''})",
-			description="\n".join(lines),
-			color=discord.Color.orange(),
-			timestamp=discord.utils.utcnow(),
-		)
+	def message(forum: discord.ForumChannel) -> str :
+		"""The forum's pending adverts as one message, as posted in the pendingapproval channel and DMed."""
+		lines = [PendingAdverts.line(thread) for thread in PendingAdverts.pending(forum)]
+		if not lines :
+			return f"{forum.name} is up to date! All adverts are checked and approved! Good job everyone!"
+		posts = "\n".join(lines)
+		return f"{forum.name} has {len(lines)} pending adverts:\n {posts}"
 
 	@staticmethod
-	def track_dm(guild_id: int, forum_id: int, message: discord.Message) :
-		"""Keeps a /forum pendingadverts DM up to date from now on."""
-		PendingAdverts._dms.setdefault(guild_id, []).append((message, forum_id, datetime.now()))
+	def track_dm(guild_id: int, channel: discord.abc.Messageable) :
+		"""Crosses out the lines of the pending list just DMed in channel from now on, like in the pendingapproval
+		channel."""
+		PendingAdverts._dms.setdefault(guild_id, {})[channel.id] = (channel, discord.utils.utcnow())
 
 	@staticmethod
 	def refresh(bot: commands.Bot, guild: discord.Guild | None) :
-		"""Schedules an update of the guild's pending board and DMs in DEBOUNCE seconds, unless one is on its way."""
+		"""Schedules an update of the guild's pending lists in DEBOUNCE seconds, unless one is on its way."""
 		if guild is None :
 			return
 		PendingAdverts._dirty.add(guild.id)
@@ -175,12 +154,11 @@ class PendingAdverts :
 
 	@staticmethod
 	async def update(bot: commands.Bot, guild: discord.Guild) :
-		"""Edits the guild's pending board and tracked DMs to the current pending adverts, and crosses out the lines
-		about adverts that are no longer pending in the pendingapproval channel."""
-		embeds = {forum.id : PendingAdverts.render(forum) for forum in PendingAdverts.forums(bot, guild)}
-		await PendingAdverts._update_board(bot, guild, embeds)
-		await PendingAdverts._update_dms(guild, embeds)
+		"""Edits the guild's pending board to the current pending adverts, and crosses out the lines about adverts that
+		are no longer pending in the pendingapproval channel and the tracked DMs."""
+		await PendingAdverts._update_board(bot, guild)
 		await PendingAdverts._update_log(bot, guild)
+		await PendingAdverts._update_dms(bot, guild)
 
 	@staticmethod
 	async def _update_log(bot: commands.Bot, guild: discord.Guild) :
@@ -191,11 +169,27 @@ class PendingAdverts :
 		channel = bot.get_channel(int(channel_id)) if channel_id else None
 		if not isinstance(channel, discord.TextChannel | discord.Thread) :
 			return
+		await PendingAdverts._cross_out_channel(bot, guild, channel)
+
+	@staticmethod
+	async def _update_dms(bot: commands.Bot, guild: discord.Guild) :
+		cutoff = discord.utils.utcnow() - DM_LIFETIME
+		dms = PendingAdverts._dms.get(guild.id, {})
+		for channel_id, (channel, sent_at) in list(dms.items()) :
+			if sent_at < cutoff :
+				del dms[channel_id]
+				continue
+			await PendingAdverts._cross_out_channel(bot, guild, channel, after=cutoff)
+
+	@staticmethod
+	async def _cross_out_channel(bot: commands.Bot, guild: discord.Guild, channel: discord.abc.Messageable,
+	                             after: datetime | None = None) :
+		"""Crosses out the lines about adverts that are no longer pending in the bot's latest messages in channel."""
 		try :
-			messages = [message async for message in channel.history(limit=LOG_HISTORY)
+			messages = [message async for message in channel.history(limit=LOG_HISTORY, after=after)
 			            if message.author.id == bot.user.id]
 		except discord.HTTPException as e :
-			logging.warning(f"Failed to read the pendingapproval channel in {guild.name}: {e}")
+			logging.warning(f"Failed to read the pending adverts in {channel} for {guild.name}: {e}")
 			return
 		for message in messages :
 			content = PendingAdverts.cross_out(guild, message.content, message.created_at)
@@ -265,7 +259,16 @@ class PendingAdverts :
 		return f"{bullet}~~{text}~~ {marker}"
 
 	@staticmethod
-	async def _update_board(bot: commands.Bot, guild: discord.Guild, embeds: dict[int, discord.Embed]) :
+	def _board_text(forum: discord.ForumChannel) -> str :
+		"""PendingAdverts.message, cut at a line to fit in one message."""
+		text = PendingAdverts.message(forum)
+		if len(text) <= MESSAGE_LIMIT :
+			return text
+		shown = text[: MESSAGE_LIMIT - 30].rsplit("\n", 1)[0]
+		return f"{shown}\n...and {text.count(chr(10)) - shown.count(chr(10))} more"
+
+	@staticmethod
+	async def _update_board(bot: commands.Bot, guild: discord.Guild) :
 		try :
 			channel_id = ConfigData().get_key_or_none(guild.id, "PENDINGBOARD")
 		except KeyError :
@@ -273,42 +276,28 @@ class PendingAdverts :
 		channel = bot.get_channel(int(channel_id)) if channel_id else None
 		if not isinstance(channel, discord.TextChannel | discord.Thread) :
 			return
-		for forum_id, embed in embeds.items() :
-			key = f"PENDINGBOARD-{forum_id}"
+		for forum in PendingAdverts.forums(bot, guild) :
+			text = PendingAdverts._board_text(forum)
+			key = f"PENDINGBOARD-{forum.id}"
 			message_id = ConfigData().get_key_or_none(guild.id, key)
 			if message_id is not None :
 				try :
-					await channel.get_partial_message(int(message_id)).edit(content=None, embed=embed)
+					# embed=None clears the embed older board messages had.
+					await channel.get_partial_message(int(message_id)).edit(
+						content=text, embed=None, allowed_mentions=discord.AllowedMentions.none())
 					continue
 				except discord.NotFound :
 					# Removed: posts a new one below.
 					pass
 				except discord.HTTPException as e :
-					logging.warning(f"Failed to edit the pending board for forum {forum_id} in {guild.name}: {e}")
+					logging.warning(f"Failed to edit the pending board for forum {forum.id} in {guild.name}: {e}")
 					continue
 			try :
-				message = await channel.send(embed=embed)
+				message = await channel.send(text, allowed_mentions=discord.AllowedMentions.none())
 			except discord.HTTPException as e :
-				logging.warning(f"Failed to post the pending board for forum {forum_id} in {guild.name}: {e}")
+				logging.warning(f"Failed to post the pending board for forum {forum.id} in {guild.name}: {e}")
 				continue
 			# The config table's key includes an autoincrement id, so overwrite=True would add a second row instead
 			# of replacing the old message id: remove it first.
 			ConfigTransactions().config_unique_remove(guild.id, key)
 			ConfigTransactions().config_unique_add(guild.id, key, message.id, overwrite=True)
-
-	@staticmethod
-	async def _update_dms(guild: discord.Guild, embeds: dict[int, discord.Embed]) :
-		now = datetime.now()
-		kept = []
-		for message, forum_id, sent_at in PendingAdverts._dms.get(guild.id, []) :
-			embed = embeds.get(forum_id)
-			if embed is None or now - sent_at > DM_LIFETIME :
-				continue
-			try :
-				await message.edit(content=None, embed=embed)
-			except (discord.NotFound, discord.Forbidden) :
-				continue
-			except discord.HTTPException as e :
-				logging.warning(f"Failed to update a pending adverts DM in {guild.name}: {e}")
-			kept.append((message, forum_id, sent_at))
-		PendingAdverts._dms[guild.id] = kept

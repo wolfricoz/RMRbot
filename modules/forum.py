@@ -527,8 +527,8 @@ class Forum(commands.GroupCog, name="forum") :
 	@app_commands.guild_only()
 	@permissions.check_app_roles()
 	async def pending_adverts(self, interaction: discord.Interaction):
-		"""DMs you the adverts awaiting approval in each automod forum, labelled New or Bump. The DMs update themselves
-		for 24 hours as adverts are approved or removed (see PendingAdverts)."""
+		"""DMs you the adverts awaiting approval in each automod forum, labelled New or Bump, as in the pendingapproval
+		channel. For 24 hours their lines are crossed out as adverts are approved or removed (see PendingAdverts)."""
 		await send_response(interaction, f"Checking all channels for pending adverts, please wait...")
 		for forum in PendingAdverts.forums(self.bot, interaction.guild) :
 			queue().add(self._send_pending_dm(interaction.user, interaction.guild.id, forum))
@@ -536,11 +536,11 @@ class Forum(commands.GroupCog, name="forum") :
 	@staticmethod
 	async def _send_pending_dm(user: discord.User | discord.Member, guild_id: int, forum: discord.ForumChannel) :
 		try :
-			message = await user.send(embed=PendingAdverts.render(forum))
+			message = await send_message(user, PendingAdverts.message(forum))
 		except discord.HTTPException as e :
 			logging.warning(f"Failed to DM {user} the pending adverts of {forum.name}: {e}")
 			return
-		PendingAdverts.track_dm(guild_id, forum.id, message)
+		PendingAdverts.track_dm(guild_id, message.channel)
 
 	@staticmethod
 	def _is_automod_forum(guild: discord.Guild | None, forum_id: int | None) -> bool :
