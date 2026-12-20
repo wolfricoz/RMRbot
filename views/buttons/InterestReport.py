@@ -1,6 +1,7 @@
-"""The report button under an interest message in the advert author's DMs. The guild, the sender and the logged interest
-(see InterestTransactions) are kept in the custom_id, so the button keeps working after a restart; the message itself
-is read back from the embed. Buttons sent before interests were logged have no interest id."""
+"""The report button under an interest message in the advert author's DMs, next to a link to the sender's profile.
+The guild, the sender and the logged interest (see InterestTransactions) are kept in the custom_id, so the button keeps
+working after a restart; the message itself is read back from the embed. Buttons sent before interests were logged
+have no interest id."""
 import discord
 
 from views.modals.InterestReportModal import InterestReportModal
@@ -32,7 +33,11 @@ class InterestReport(discord.ui.DynamicItem[discord.ui.Button],
 
 	@staticmethod
 	def view(guild_id: int, sender_id: int, interest_id: int | None = None) -> discord.ui.View :
-		"""A view holding just the report button, to send along with an interest message."""
+		"""The buttons sent along with an interest message: a link to the sender's profile, so the author can reply
+		(a mention in an embed is often not clickable in DMs), and the report button. A link button needs no
+		registering to keep working after a restart."""
 		view = discord.ui.View(timeout=None)
+		view.add_item(discord.ui.Button(label="View profile / message", style=discord.ButtonStyle.link,
+		                                url=f"https://discord.com/users/{sender_id}"))
 		view.add_item(InterestReport(guild_id, sender_id, interest_id))
 		return view
