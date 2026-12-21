@@ -46,7 +46,10 @@ class InterestModal(discord.ui.Modal, title="Let them know you're interested") :
 
 		InterestTransactions().set_delivered(interest_id)
 		self.on_sent(interaction.user.id, self.thread.id)
-		await interaction.response.send_message(f"Your message has been sent to {author.mention}!", ephemeral=True)
+		await interaction.response.send_message(
+			f"Your message has been sent to {author.mention}! They reply by messaging you directly, so make sure "
+			f"you accept direct messages from members of this server (Privacy Settings for this server).",
+			ephemeral=True)
 
 	async def on_error(self, interaction: discord.Interaction, error: Exception) -> None :
 		logging.error(error)
